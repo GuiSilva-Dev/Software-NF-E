@@ -1,18 +1,17 @@
-import { useState } from 'react'
-import Api from './services/Api'
-import './App.css'
-import ButtonPdf from './Components/Button.jsx'
-import TwoPage from './Components/TwoPage.jsx'
-import swal from 'sweetalert2'
-
+import { useState } from "react";
+import Api from "./services/Api";
+import "./App.css";
+import ButtonPdf from "./Components/Button.jsx";
+import TwoPage from "./Components/TwoPage.jsx";
+import swal from "sweetalert2";
 
 function App() {
-  //* Atualiza o estado ao clicar no button 
+  //* Atualiza o estado ao clicar no button
   const [exibirPdf, setExibirPdf] = useState(false);
   const [acessoLiberado, setAcessoLiberado] = useState(false);
-  const [senhaAcesso, setSenhaAcesso] = useState('');
+  const [senhaAcesso, setSenhaAcesso] = useState("");
   const [mostrarTelaSenha, setMostrarTelaSenha] = useState(true);
-  const [erroSenha, setErroSenha] = useState('');
+  const [erroSenha, setErroSenha] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const senhaProtegida = import.meta.env.VITE_PAGE_PASSWORD;
@@ -40,8 +39,10 @@ function App() {
     replacedPart: "",
     value: "",
     paymentMethod: "",
-    warrantyPeriod: ""
+    warrantyPeriod: "",
   });
+
+  const emailregex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   //*ATUALIZA QUALQUER CAMPO
   function handleChange(e) {
@@ -51,7 +52,7 @@ function App() {
 
     setFormulario({
       ...formulario,
-      [name]: value
+      [name]: value,
     });
   }
 
@@ -59,20 +60,19 @@ function App() {
     e.preventDefault();
 
     if (senhaAcesso === senhaProtegida) {
-      localStorage.setItem('token', 'acesso-autorizado');
+      localStorage.setItem("token", "acesso-autorizado");
       setAcessoLiberado(true);
       setMostrarTelaSenha(false);
-      setErroSenha('');
+      setErroSenha("");
     } else {
-      setErroSenha('Senha incorreta');
+      setErroSenha("Senha incorreta");
     }
   }
 
   const validarCampos = () => {
-
     const NomesCampos = {
       nameEnterprise: "Nome",
-      cnpjEnterprise: "CNPJ",//* 'cnpjEnterprise' é a KEY
+      cnpjEnterprise: "CNPJ", //* 'cnpjEnterprise' é a KEY
       phoneEnterprise: "Telefone",
       nameCustomer: "Nome",
       cpfCustomer: "CPF",
@@ -90,39 +90,50 @@ function App() {
       replacedPart: "PeçaSubstituída",
       value: "Valor",
       paymentMethod: "Método",
-      warrantyPeriod: "Garantia"
+      warrantyPeriod: "Garantia",
     };
     //*bloco para !validar campos vazios ou com espaços
     for (const key in formulario) {
       //*O Js está "lendo as etiquetas" uma por uma(key).
       if (String(formulario[key]).trim() === "") {
         swal.fire({
-          icon: 'error',
-          title: 'Campo vazio',
+          icon: "error",
+          title: "Campo vazio",
           text: `O campo ${NomesCampos[key]} não pode estar vazio!`,
         });
         return false;
       }
     }
+
+    if (!emailregex.test(e.target.value)) {
+      swal.fire({
+        icon: "error",
+        title: "Email inválido",
+        text: "Por favor, insira um email válido.",
+      });
+      return false;
+    }
+
     return true;
-  }
+  };
 
   //*ENVIAR DADOS PARA O JAVA
   async function HandleSubmit(e) {
-    e.preventDefault();//* Evita que a página recarregue
+    e.preventDefault(); //* Evita que a página recarregue
 
-    if (!validarCampos()) {//* Se a validação falhar, para aqui
+    if (!validarCampos()) {
+      //* Se a validação falhar, para aqui
       return;
     }
 
     //*FUNÇÃO PARA CONFIRMAÇÃO DE N° FICHA
     const confirmacao = await swal.fire({
-      icon: 'question',
-      title: 'Confirmar envio',
+      icon: "question",
+      title: "Confirmar envio",
       text: `O número da ficha é ${formulario.record}. Deseja continuar?`,
       showCancelButton: true,
 
-      cancelButtonText: 'Cancelar',
+      cancelButtonText: "Cancelar",
     });
 
     if (!confirmacao.isConfirmed) {
@@ -154,16 +165,15 @@ function App() {
         replacedPart: formulario.replacedPart,
         value: formulario.value,
         paymentMethod: formulario.paymentMethod,
-        warrantyPeriod: formulario.warrantyPeriod
+        warrantyPeriod: formulario.warrantyPeriod,
       },
-
-    }
+    };
 
     console.log("Dados para o Java:", dadosParaOJava);
 
     //*ENVIAR DADOS PELO AXIOS
     try {
-      const response = await Api.post('/api/recibos', dadosParaOJava); //*COMO A API É CONFIGURADA, O ENDPOINT É O CAMINHO DA API
+      const response = await Api.post("/api/recibos", dadosParaOJava); //*COMO A API É CONFIGURADA, O ENDPOINT É O CAMINHO DA API
       console.log("Resposta do Java:", response.data); //*RESPOSTA DA API
 
       //*OPCIONAL: LIMPAR O FORMULÁRIO
@@ -192,21 +202,20 @@ function App() {
         paymentMethod: "",
         warrantyPeriod: "",
       });
-
-
     } catch (error) {
       console.error("Erro ao enviar dados para o Java:", error); //*ERRO DA API
 
       const duplicado = error.response && error.response.status === 409;
       swal.fire({
-        icon: 'error',
-        title: duplicado ? 'Ficha duplicada' : 'Erro ao enviar recibo',
-        text: error.response?.data || "Não foi possível enviar o recibo. Tente novamente.",
+        icon: "error",
+        title: duplicado ? "Ficha duplicada" : "Erro ao enviar recibo",
+        text:
+          error.response?.data ||
+          "Não foi possível enviar o recibo. Tente novamente.",
       });
     }
   }
   //*FIM DA FUNÇÃO DE ENVIAR DADOS PARA O JAVA
-
 
   //* Função temporária para o botão funcionar
   function handleGeneratePdf() {
@@ -215,39 +224,43 @@ function App() {
 
   if (mostrarTelaSenha || !acessoLiberado) {
     return (
-      <div className='login-page'>
-        <div className='login-card'>
-          <div className='login-icon'>🔒</div>
-          <h1 className='login-title'>Acesso restrito</h1>
-          <p className='login-subtitle'>Digite a senha para continuar</p>
+      <div className="login-page">
+        <div className="login-card">
+          <div className="login-icon">🔒</div>
+          <h1 className="login-title">Acesso restrito</h1>
+          <p className="login-subtitle">Digite a senha para continuar</p>
 
-          <form className='password-form' onSubmit={handleAcessoComSenha}>
-            <div className={`login-input-wrapper ${erroSenha ? 'input-error' : ''}`}>
+          <form className="password-form" onSubmit={handleAcessoComSenha}>
+            <div
+              className={`login-input-wrapper ${erroSenha ? "input-error" : ""}`}
+            >
               <input
-                type={passwordVisible ? 'text' : 'password'}
+                type={passwordVisible ? "text" : "password"}
                 id="senhaAcesso"
                 name="senhaAcesso"
-                placeholder='Senha'
+                placeholder="Senha"
                 autoFocus
                 value={senhaAcesso}
                 onChange={(e) => {
                   setSenhaAcesso(e.target.value);
-                  setErroSenha('');
+                  setErroSenha("");
                 }}
               />
               <button
                 type="button"
-                className='toggle-password'
-                aria-label={passwordVisible ? 'Ocultar senha' : 'Mostrar senha'}
+                className="toggle-password"
+                aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
                 onClick={() => setPasswordVisible(!passwordVisible)}
               >
-                {passwordVisible ? '🙈' : '👁️'}
+                {passwordVisible ? "🙈" : "👁️"}
               </button>
             </div>
 
-            {erroSenha && <p className='login-error'>{erroSenha}</p>}
+            {erroSenha && <p className="login-error">{erroSenha}</p>}
 
-            <button type="submit" className='login-button'>Entrar</button>
+            <button type="submit" className="login-button">
+              Entrar
+            </button>
           </form>
         </div>
       </div>
@@ -260,25 +273,29 @@ function App() {
 
   //*INÍCIO DO RETORNO DA FUNÇÃO
   return (
-    <div className='Container'>
+    <div className="Container">
       <h1>Recibo Digital</h1>
 
       <form onSubmit={HandleSubmit} noValidate>
         <h2>Dados da Empresa</h2>
         <p>
-          <label htmlFor="nameEnterprise" autoComplete='off'>Razão Social:</label>
+          <label htmlFor="nameEnterprise" autoComplete="off">
+            Razão Social:
+          </label>
           <input
             type="text"
             id="nameEnterprise"
             name="nameEnterprise"
-            required               // CRUCIAL: Tem que ser igual à chave do useState
-            value={formulario.nameEnterprise}   // CRUCIAL: Liga o visual ao dado
-            onChange={handleChange}   // CRUCIAL: Avisa quando muda
+            required // CRUCIAL: Tem que ser igual à chave do useState
+            value={formulario.nameEnterprise} // CRUCIAL: Liga o visual ao dado
+            onChange={handleChange} // CRUCIAL: Avisa quando muda
           />
         </p>
 
         <p>
-          <label htmlFor="cnpjEnterprise" autoComplete='off'>CNPJ:</label>
+          <label htmlFor="cnpjEnterprise" autoComplete="off">
+            CNPJ:
+          </label>
           <input
             type="number"
             id="cnpjEnterprise"
@@ -290,7 +307,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="phoneEnterprise" autoComplete='off'>Telefone:</label>
+          <label htmlFor="phoneEnterprise" autoComplete="off">
+            Telefone:
+          </label>
           <input
             type="number"
             id="phoneEnterprise"
@@ -303,7 +322,9 @@ function App() {
         </p>
         <h2>Dados do Cliente</h2>
         <p>
-          <label htmlFor="nameCustomer" autoComplete='off'>Nome:</label>
+          <label htmlFor="nameCustomer" autoComplete="off">
+            Nome:
+          </label>
           <input
             type="text"
             id="nameCustomer"
@@ -315,7 +336,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="cpfCustomer" autoComplete='off'>CPF:</label>
+          <label htmlFor="cpfCustomer" autoComplete="off">
+            CPF:
+          </label>
           <input
             type="number"
             id="cpfCustomer"
@@ -328,9 +351,11 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="emailCustomer" autoComplete='off'>Email:</label>
+          <label htmlFor="emailCustomer" autoComplete="off">
+            Email:
+          </label>
           <input
-            type="text"
+            type="email"
             id="emailCustomer"
             name="emailCustomer"
             required
@@ -339,7 +364,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="phoneCustomer" autoComplete='off'>Telefone:</label>
+          <label htmlFor="phoneCustomer" autoComplete="off">
+            Telefone:
+          </label>
           <input
             type="number"
             id="phoneCustomer"
@@ -351,7 +378,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="addressCustomer" autoComplete='off'>Endereço:</label>
+          <label htmlFor="addressCustomer" autoComplete="off">
+            Endereço:
+          </label>
           <input
             type="text"
             id="addressCustomer"
@@ -362,7 +391,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="numberCustomer" autoComplete='off'>N°:</label>
+          <label htmlFor="numberCustomer" autoComplete="off">
+            N°:
+          </label>
           <input
             type="number"
             id="numberCustomer"
@@ -373,7 +404,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="cityCustomer" autoComplete='off'>Cidade:</label>
+          <label htmlFor="cityCustomer" autoComplete="off">
+            Cidade:
+          </label>
           <input
             type="text"
             id="cityCustomer"
@@ -384,7 +417,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="stateCustomer" autoComplete='off'>Estado:</label>
+          <label htmlFor="stateCustomer" autoComplete="off">
+            Estado:
+          </label>
           <input
             type="text"
             id="stateCustomer"
@@ -395,10 +430,11 @@ function App() {
           />
         </p>
 
-
-        <h2 translate='no'>Dados do Serviço</h2>
+        <h2 translate="no">Dados do Serviço</h2>
         <p>
-          <label htmlFor="record" autoComplete='off'>N° Ficha:</label>
+          <label htmlFor="record" autoComplete="off">
+            N° Ficha:
+          </label>
           <input
             type="number"
             id="record"
@@ -410,7 +446,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="inputDate" translate='no' autoComplete='off'>Data Entrada:</label>
+          <label htmlFor="inputDate" translate="no" autoComplete="off">
+            Data Entrada:
+          </label>
           <input
             type="date"
             id="inputDate"
@@ -421,7 +459,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="device" autoComplete='off'>Equipamento:</label>
+          <label htmlFor="device" autoComplete="off">
+            Equipamento:
+          </label>
           <input
             type="text"
             id="device"
@@ -433,7 +473,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="series" autoComplete='off'>Série:</label>
+          <label htmlFor="series" autoComplete="off">
+            Série:
+          </label>
           <input
             type="text"
             id="series"
@@ -444,7 +486,9 @@ function App() {
           />
         </p>
         <p>
-          <label htmlFor="descriptionRepair" autoComplete='off'>Reparo:</label>
+          <label htmlFor="descriptionRepair" autoComplete="off">
+            Reparo:
+          </label>
           <input
             type="text"
             id="descriptionRepair"
@@ -456,7 +500,9 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="replacedPart" translate='no' autoComplete='off'>Peça Substituída:</label>
+          <label htmlFor="replacedPart" translate="no" autoComplete="off">
+            Peça Substituída:
+          </label>
           <input
             type="text"
             id="replacedPart"
@@ -467,9 +513,11 @@ function App() {
           />
         </p>
 
-        <h2 translate='no'>Valores e Pagamento</h2>
+        <h2 translate="no">Valores e Pagamento</h2>
         <p>
-          <label htmlFor="value" translate="no" autoComplete='off'>Valor:</label>
+          <label htmlFor="value" translate="no" autoComplete="off">
+            Valor:
+          </label>
           <input
             type="number"
             id="value"
@@ -481,27 +529,32 @@ function App() {
         </p>
 
         <p>
-          <label htmlFor="paymentMethod" autoComplete='off'>Método:</label>
+          <label htmlFor="paymentMethod" autoComplete="off">
+            Método:
+          </label>
           <select
             type="text"
             id="paymentMethod"
             name="paymentMethod"
             required
             value={formulario.paymentMethod}
-            onChange={handleChange}>
-
-            <option value="" disabled selected>Selecione uma forma de pagamento</option>
+            onChange={handleChange}
+          >
+            <option value="" disabled selected>
+              Selecione uma forma de pagamento
+            </option>
             <option value="dinheiro">Dinheiro</option>
             <option value="cartao">Cartão</option>
             <option value="pix">PIX</option>
-
           </select>
         </p>
 
         <h2>Garantia</h2>
 
         <p>
-          <label htmlFor="warrantyPeriod" autoComplete='off'>Garantia:</label>
+          <label htmlFor="warrantyPeriod" autoComplete="off">
+            Garantia:
+          </label>
           <input
             type="number"
             id="warrantyPeriod"
@@ -512,14 +565,15 @@ function App() {
           />
         </p>
         <div>
-          <button type="submit" translate='no'>Enviar</button>
+          <button type="submit" translate="no">
+            Enviar
+          </button>
 
           <ButtonPdf label="Gerar PDF" onClick={handleGeneratePdf} />
         </div>
       </form>
     </div>
-
-  )
+  );
 }
 
-export default App
+export default App;
