@@ -105,7 +105,7 @@ function App() {
       }
     }
 
-    if (!emailregex.test(e.target.value)) {
+    if (!emailregex.test(formulario.emailCustomer)) {
       swal.fire({
         icon: "error",
         title: "Email inválido",
